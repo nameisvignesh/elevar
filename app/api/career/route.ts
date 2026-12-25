@@ -12,8 +12,6 @@ import {
   stripControlChars,
 } from '@/lib/resend-mail';
 
-export const dynamic = 'force-dynamic';
-
 const ACCEPTED_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'html', 'htm']);
 const MAX_PORTFOLIO_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_REQUEST_BYTES = 5 * 1024 * 1024; // 5 MB including multipart overhead

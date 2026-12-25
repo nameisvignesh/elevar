@@ -14,8 +14,6 @@ import {
   stripControlChars,
 } from '@/lib/resend-mail';
 
-export const dynamic = 'force-dynamic';
-
 const MAX_JSON_BYTES = 32 * 1024; // 32 KB
 
 function isRealCalendarDate(dateStr: string): boolean {

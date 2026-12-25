@@ -4,7 +4,7 @@
  * plain <a href>, manifest icons — do not, so they 404 in production without
  * this helper. Dev keeps an empty prefix.
  */
-const BASE_PATH = '';
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /** Prefixes a root-relative path with the deployment base path. */
 export function withBasePath(path?: string): string {
