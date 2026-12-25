@@ -9,6 +9,7 @@ type VideoItem = {
   id: string;
   src: string;
   poster: string;
+  label: string;
   accessibleName: string;
 };
 
@@ -16,51 +17,66 @@ const videos: VideoItem[] = [
   {
     id: 'family-friend',
     src: withBasePath('/family-friend.mp4'),
-    poster: withBasePath('/logo.svg'),
+    poster: withBasePath('/posters/family-friend.jpg'),
+    label: 'Family Friend',
     accessibleName: 'Family Friend portfolio video',
   },
   {
     id: 'final-out-tiles',
     src: withBasePath('/final-out-tiles.mp4'),
-    poster: withBasePath('/logo.svg'),
+    poster: withBasePath('/posters/final-out-tiles.jpg'),
+    label: 'Final Out Tiles',
     accessibleName: 'Final Out Tiles portfolio video',
   },
   {
     id: 'nanotiles',
     src: withBasePath('/nanotiles.mp4'),
-    poster: withBasePath('/logo.svg'),
+    poster: withBasePath('/posters/nanotiles.jpg'),
+    label: 'Nano Tiles',
     accessibleName: 'Nano Tiles portfolio video',
   },
   {
     id: 'reel-6-out',
     src: withBasePath('/reel-6-out.mp4'),
-    poster: withBasePath('/logo.svg'),
+    poster: withBasePath('/posters/reel-6-out.jpg'),
+    label: 'Reel 06',
     accessibleName: 'Reel 6 portfolio video',
   },
   {
     id: 'final-out',
     src: withBasePath('/final-out.mp4'),
-    poster: withBasePath('/logo.svg'),
+    poster: withBasePath('/posters/final-out.jpg'),
+    label: 'Final Cut',
     accessibleName: 'Final Out portfolio video',
   },
 ];
 
 export default function SelectedWorkPage() {
   return (
-    <main className="selected-work-page">
-      <div className="container">
-        <Link href="/" className="back-link">
-          <ArrowLeft size={16} aria-hidden="true" />
+    <main className="bg-[#fafafb] text-[#0b0d12] py-14 lg:py-20">
+      <div className="site-container">
+        <Link
+          href="/"
+          className="editorial-link inline-flex items-center gap-1.5 text-sm font-medium text-[#667085] hover:text-[#0b0d12] mb-10"
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
           Home
         </Link>
 
-        <header className="selected-work-heading">
-          <span className="eyebrow">Portfolio</span>
-          <h1>Selected work</h1>
-          <p>Stories shaped for the people they need to reach.</p>
+        <header className="max-w-2xl mb-14">
+          <p className="text-xs font-medium text-[#667085] mb-3">Portfolio</p>
+          <h1 className="text-4xl lg:text-5xl font-semibold tracking-[-0.035em] leading-[1.06] text-[#0b0d12] [text-wrap:balance]">
+            Selected work
+          </h1>
+          <p className="mt-4 text-base text-[#4b5563] leading-[1.65]">
+            Stories shaped for the people they need to reach.
+          </p>
         </header>
 
-        <section className="video-card-grid" aria-label="Selected work videos">
+        <section
+          className="flex flex-wrap justify-center gap-6"
+          aria-label="Selected work videos"
+        >
           {videos.map((video) => (
             <VideoCard key={video.id} video={video} />
           ))}
@@ -74,16 +90,25 @@ function VideoCard({ video }: { video: VideoItem }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
 
   useEffect(() => {
     const card = cardRef.current;
-    if (!card) return;
+    if (!card || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      setHasLoaded(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { rootMargin: '120px 0px', threshold: 0.15 }
+      ([entry]) => {
+        const visible = Boolean(entry?.isIntersecting);
+        setInView(visible);
+        if (visible) setHasLoaded(true);
+      },
+      { rootMargin: '160px 0px', threshold: 0.1 }
     );
 
     observer.observe(card);
@@ -91,42 +116,45 @@ function VideoCard({ video }: { video: VideoItem }) {
   }, []);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
 
-    video.muted = isMuted;
+    videoEl.muted = isMuted;
     if (!inView) {
-      video.pause();
+      videoEl.pause();
       return;
     }
 
-    video.play().catch(() => setIsPlaying(false));
+    videoEl.play().catch(() => setIsPlaying(false));
   }, [inView, isMuted]);
 
   const togglePlay = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      video.play().catch(() => setIsPlaying(false));
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    if (videoEl.paused) {
+      videoEl.play().catch(() => setIsPlaying(false));
     } else {
-      video.pause();
+      videoEl.pause();
     }
   }, []);
 
   const toggleMute = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const nextMuted = !video.muted;
-    video.muted = nextMuted;
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    const nextMuted = !videoEl.muted;
+    videoEl.muted = nextMuted;
     setIsMuted(nextMuted);
-    if (video.paused) video.play().catch(() => setIsPlaying(false));
+    if (videoEl.paused) videoEl.play().catch(() => setIsPlaying(false));
   }, []);
 
   return (
-    <article ref={cardRef} className="video-card">
+    <article
+      ref={cardRef}
+      className="relative aspect-[9/16] w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] max-w-[360px] overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#111318]"
+    >
       <video
         ref={videoRef}
-        src={inView ? video.src : undefined}
+        src={hasLoaded ? video.src : undefined}
         poster={video.poster}
         muted={isMuted}
         loop
@@ -135,23 +163,29 @@ function VideoCard({ video }: { video: VideoItem }) {
         aria-label={video.accessibleName}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        className="w-full h-full object-cover"
       />
-      <div className="video-card-controls" aria-label="Video controls">
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-label={isPlaying ? 'Pause video' : 'Play video'}
-        >
-          {isPlaying ? <Pause size={17} /> : <Play size={17} />}
-        </button>
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-          aria-pressed={!isMuted}
-        >
-          {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
+      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-3 bottom-3 flex items-center justify-end gap-2">
+        <div className="flex items-center gap-1.5" aria-label="Video controls">
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? 'Pause video' : 'Play video'}
+            className="w-9 h-9 rounded-md bg-[#0b0d12]/80 hover:bg-[#0b0d12] text-white inline-flex items-center justify-center transition-colors border border-white/15"
+          >
+            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+            aria-pressed={!isMuted}
+            className="w-9 h-9 rounded-md bg-[#0b0d12]/80 hover:bg-[#0b0d12] text-white inline-flex items-center justify-center transition-colors border border-white/15"
+          >
+            {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
+        </div>
       </div>
     </article>
   );

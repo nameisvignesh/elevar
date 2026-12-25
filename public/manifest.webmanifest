@@ -1,16 +1,16 @@
 {
   "name": "Elevar",
   "short_name": "Elevar",
-  "description": "Elevar personal brand studio",
+  "description": "Strategic content engines for founders who want authority, retention, and measurable growth.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0b0c10",
-  "theme_color": "#00b4d8",
+  "background_color": "#fafafb",
+  "theme_color": "#0b0d12",
   "icons": [
     {
-      "src": "./logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "./elevar-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

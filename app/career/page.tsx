@@ -1,10 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Mail, Upload, CheckCircle2, Loader } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import emailjs from '@emailjs/browser';
+import { Upload, CheckCircle2, Loader2 } from 'lucide-react';
 
 type FormState = {
   name: string;
@@ -12,17 +9,12 @@ type FormState = {
   linkedin: string;
   location: string;
   role: string;
+  companyFax: string;
 };
 
 const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'html', 'htm'];
-const MAX_PORTFOLIO_BYTES = 1.5 * 1024 * 1024;
+const MAX_PORTFOLIO_BYTES = 4 * 1024 * 1024;
 const APPLICATION_INBOX = 'elevardigitalstudio@gmail.com';
-const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || '';
-const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '';
-const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || '';
-const EMAILJS_CONFIGURED = Boolean(
-  EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY
-);
 
 function getExtension(filename: string): string {
   const idx = filename.lastIndexOf('.');
@@ -30,61 +22,30 @@ function getExtension(filename: string): string {
   return filename.slice(idx + 1).toLowerCase();
 }
 
-function escapeHtml(value: string): string {
-  const entities: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  };
-  return value.replace(/[&<>"']/g, (character) => entities[character] || character);
-}
+const inputClass =
+  'mt-1.5 w-full rounded-md border border-[#d1d5db] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#0b0d12] placeholder:text-[#9ca3af] focus:border-[#0066cc] focus:outline-none focus:ring-2 focus:ring-[#0066cc]/15 disabled:opacity-60';
 
-function careerApplicationEmail(form: FormState, portfolioFilename: string) {
-  const subject = `Career application · ${form.role} · ${form.name}`;
-  const text = [
-    'ELEVAR  |  CAREER APPLICATION',
-    '',
-    'APPLICANT',
-    `Name: ${form.name}`,
-    `Email: ${form.email}`,
-    `Target role: ${form.role}`,
-    `LinkedIn: ${form.linkedin || 'Not provided'}`,
-    `Location: ${form.location || 'Not provided'}`,
-    '',
-    'PORTFOLIO',
-    `${portfolioFilename} (attached)`,
-    '',
-    'Reply directly to this email to contact the applicant.',
-  ].join('\n');
-  const row = (label: string, value: string) =>
-    `<tr><td style="width:130px;padding:11px 4px;border-bottom:1px solid #e8ebed;color:#737b80;font-size:12px">${label}</td><td style="padding:11px 4px;border-bottom:1px solid #e8ebed;color:#262b2e;font-size:13px;word-break:break-word">${escapeHtml(value || 'Not provided')}</td></tr>`;
-  const html = '<!doctype html><html><body style="margin:0;padding:28px 12px;background:#f2f4f5;font-family:Arial,Helvetica,sans-serif;color:#202326">' +
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">' +
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#fff;border:1px solid #e2e6e8;border-radius:16px;overflow:hidden">' +
-    '<tr><td style="padding:24px 30px;border-bottom:1px solid #e8ebed"><div style="font-size:15px;font-weight:700;letter-spacing:.08em">ELEVAR</div><div style="margin-top:7px;color:#70777c;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">Career application</div></td></tr>' +
-    '<tr><td style="padding:26px 30px 10px"><h1 style="margin:0;font-size:22px;line-height:1.3">New candidate for ' + escapeHtml(form.role) + '</h1><p style="margin:9px 0 0;color:#626a70;font-size:14px;line-height:1.6">The candidate’s portfolio is attached. Reply to this email to follow up.</p></td></tr>' +
-    '<tr><td style="padding:12px 30px 24px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e8ebed">' +
-    row('Name', form.name) + row('Email', form.email) + row('Target role', form.role) + row('LinkedIn', form.linkedin) + row('Location', form.location) + row('Portfolio', portfolioFilename) +
-    '</table></td></tr><tr><td style="padding:16px 30px;background:#f7f8f8;color:#737b80;font-size:11px;line-height:1.6">This message was submitted through the Elevar careers page.</td></tr>' +
-    '</table></td></tr></table></body></html>';
-  return { subject, text, html };
-}
+const INITIAL_FORM: FormState = {
+  name: '',
+  email: '',
+  linkedin: '',
+  location: '',
+  role: '',
+  companyFax: '',
+};
 
 export default function CareerPage() {
-  const [form, setForm] = useState<FormState>({ name: '', email: '', linkedin: '', location: '', role: '' });
+  const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
   const [portfolioName, setPortfolioName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm((prev) => ({ ...prev, [name]: value }));
   }
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -107,7 +68,7 @@ export default function CareerPage() {
     if (file.size > MAX_PORTFOLIO_BYTES) {
       setPortfolioFile(null);
       setPortfolioName(null);
-      setError('Portfolio file must be under 1.5MB. Compress it, or email it directly to elevardigitalstudio@gmail.com.');
+      setError('Portfolio file must be under 4MB.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -117,18 +78,15 @@ export default function CareerPage() {
     setPortfolioName(file.name);
   }
 
-  const detailsComplete = Boolean(form.name && form.email && form.role && portfolioFile);
+  const detailsComplete = Boolean(
+    form.name.trim() && form.email.trim() && form.role.trim() && portfolioFile
+  );
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!detailsComplete) {
+    if (!detailsComplete || !portfolioFile) {
       setError('Please fill in your name, email, and target role, and select your portfolio file.');
-      return;
-    }
-
-    if (!portfolioFile) {
-      setError('Portfolio file is required.');
       return;
     }
 
@@ -137,212 +95,223 @@ export default function CareerPage() {
     setSuccessMessage(null);
 
     try {
-      const emailContent = careerApplicationEmail(form, portfolioFile.name);
-      if (EMAILJS_CONFIGURED && formRef.current) {
-        const fields = formRef.current.elements;
-        (fields.namedItem('application_subject') as HTMLInputElement).value = emailContent.subject;
-        (fields.namedItem('reply_to') as HTMLInputElement).value = form.email;
-        (fields.namedItem('application_text') as HTMLInputElement).value = emailContent.text;
-        (fields.namedItem('application_html') as HTMLInputElement).value = emailContent.html;
-        await emailjs.sendForm(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_TEMPLATE_ID,
-          formRef.current,
-          EMAILJS_PUBLIC_KEY
-        );
-      } else {
-        window.location.href = `mailto:${APPLICATION_INBOX}?subject=${encodeURIComponent(
-          emailContent.subject
-        )}&body=${encodeURIComponent(`${emailContent.text}\n\nPlease attach the selected portfolio file before sending.`)}`;
-        setSuccessMessage('Your email draft is ready. Attach your portfolio file before sending.');
+      const payload = new FormData();
+      payload.append('name', form.name.trim());
+      payload.append('email', form.email.trim());
+      payload.append('role', form.role.trim());
+      payload.append('linkedin', form.linkedin.trim());
+      payload.append('location', form.location.trim());
+      payload.append('companyFax', form.companyFax);
+      payload.append('portfolio', portfolioFile);
+
+      const response = await fetch('/api/career', {
+        method: 'POST',
+        body: payload,
+      });
+
+      const result = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setError(result.error || 'We could not send your application. Please try again.');
         return;
       }
 
-      setForm({ name: '', email: '', linkedin: '', location: '', role: '' });
+      setForm(INITIAL_FORM);
       setPortfolioFile(null);
       setPortfolioName(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
-      setError(null);
-      setSuccessMessage('Application sent successfully with your portfolio attached.');
-      setTimeout(() => setSuccessMessage(null), 6000);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `We couldn’t send your application: ${err.message}`
-          : `We couldn’t send your application. Please email ${APPLICATION_INBOX} directly.`
-      );
+      setSuccessMessage('Application sent to elevardigitalstudio@gmail.com with your portfolio attached.');
+    } catch {
+      setError('Could not reach the server. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="selected-hero">
-      <section className="container" style={{ maxWidth: 860 }}>
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.36 }}
-          className="call-form"
+    <main className="bg-[#fafafb] text-[#0b0d12] py-16 lg:py-24">
+      <section className="site-container max-w-3xl">
+        <div className="mb-10">
+          <p className="text-xs font-medium text-[#667085] mb-3">Join the team</p>
+          <h1 className="text-4xl lg:text-5xl font-semibold tracking-[-0.035em] leading-[1.06] text-[#0b0d12] [text-wrap:balance]">
+            Build content that converts.
+          </h1>
+          <p className="mt-4 text-base leading-[1.65] text-[#4b5563]">
+            We&apos;re a small, fast team building content systems for founders. If you ship great work, care about storytelling, and love measurable impact — we&apos;d love to see your portfolio.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-[#ffffff] border border-[#e5e7eb] rounded-lg p-7 sm:p-9 space-y-5"
         >
-          <div className="section-heading" style={{ marginBottom: 28 }}>
-            <span className="eyebrow">Join The Team</span>
-            <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', marginTop: 12 }}>
-              Build content that <span>converts</span>
-            </h1>
-            <p style={{ marginTop: 8 }}>
-              We&apos;re a small, fast team building content systems for founders. If you ship great work, care about
-              storytelling, and love measurable impact — we&apos;d love to see your portfolio.
-            </p>
-          </div>
-
-          <form ref={formRef} onSubmit={handleSubmit} className="form-grid">
-            <input type="hidden" name="application_subject" defaultValue="" />
-            <input type="hidden" name="reply_to" defaultValue="" />
-            <input type="hidden" name="application_text" defaultValue="" />
-            <input type="hidden" name="application_html" defaultValue="" />
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="name">Full Name *</label>
-                <input
-                  id="name"
-                  name="name"
-                  placeholder="John Doe"
-                  value={form.name}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="email">Email Address *</label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="john@example.com"
-                  value={form.email}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="role">Target Role *</label>
-                <input
-                  id="role"
-                  name="role"
-                  placeholder="e.g. Video Editor / Motion Designer"
-                  value={form.role}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="linkedin">LinkedIn Profile</label>
-                <input
-                  id="linkedin"
-                  name="linkedin"
-                  placeholder="https://linkedin.com/in/username"
-                  value={form.linkedin}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                />
-              </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="location">Location</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label htmlFor="name" className="block text-xs font-medium text-[#374151]">
+              Full Name *
               <input
-                id="location"
-                name="location"
-                placeholder="City, Country (e.g. Chennai, IST)"
-                value={form.location}
+                id="name"
+                name="name"
+                placeholder="John Doe"
+                value={form.name}
                 onChange={handleChange}
                 disabled={isSubmitting}
+                maxLength={100}
+                required
+                className={inputClass}
               />
+            </label>
+            <label htmlFor="email" className="block text-xs font-medium text-[#374151]">
+              From Email (Your Email) *
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={handleChange}
+                disabled={isSubmitting}
+                maxLength={254}
+                required
+                className={inputClass}
+              />
+              <span className="mt-1 block text-[11px] font-normal text-[#667085]">
+                Used as Reply-To when delivering to {APPLICATION_INBOX}.
+              </span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label htmlFor="role" className="block text-xs font-medium text-[#374151]">
+              Target Role *
+              <input
+                id="role"
+                name="role"
+                placeholder="e.g. Video Editor"
+                value={form.role}
+                onChange={handleChange}
+                disabled={isSubmitting}
+                maxLength={100}
+                required
+                className={inputClass}
+              />
+            </label>
+            <label htmlFor="linkedin" className="block text-xs font-medium text-[#374151]">
+              LinkedIn Profile
+              <input
+                id="linkedin"
+                name="linkedin"
+                type="url"
+                placeholder="https://linkedin.com/in/username"
+                value={form.linkedin}
+                onChange={handleChange}
+                disabled={isSubmitting}
+                maxLength={2048}
+                className={inputClass}
+              />
+            </label>
+          </div>
+
+          <label htmlFor="location" className="block text-xs font-medium text-[#374151]">
+            Location
+            <input
+              id="location"
+              name="location"
+              placeholder="City, Country (e.g. Chennai, IST)"
+              value={form.location}
+              onChange={handleChange}
+              disabled={isSubmitting}
+              maxLength={120}
+              className={inputClass}
+            />
+          </label>
+
+          <div>
+            <span className="block text-xs font-medium text-[#374151]">
+              Portfolio File * <span className="text-[#9ca3af] font-normal">(PDF, DOC/DOCX, or HTML)</span>
+            </span>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-[#d1d5db] bg-[#fafafb] px-4 py-3">
+              <span className="text-sm text-[#374151] truncate">
+                {portfolioName ? `Selected: ${portfolioName}` : 'Upload PDF, Word, or HTML (max 4MB)'}
+              </span>
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-[#d1d5db] bg-white px-3.5 py-2 text-xs font-medium text-[#0b0d12] cursor-pointer hover:bg-[#f2f3f5] shrink-0">
+                <Upload size={14} aria-hidden="true" />
+                <span>Browse File</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  name="portfolio"
+                  accept=".pdf,.doc,.docx,.html,.htm,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html"
+                  onChange={handleFile}
+                  disabled={isSubmitting}
+                  className="hidden"
+                />
+              </label>
             </div>
+          </div>
 
-            <div className="field">
-              <label>Portfolio File * (PDF, DOC/DOCX, or HTML)</label>
-              <div className="queue-note" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: 10 }}>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>
-                    {portfolioName ? `Selected: ${portfolioName}` : 'Upload PDF, Word, or HTML (max 1.5MB)'}
-                  </span>
-                  <label className="btn btn-secondary compact" style={{ cursor: 'pointer', margin: 0, opacity: isSubmitting ? 0.6 : 1, pointerEvents: isSubmitting ? 'none' : 'auto' }}>
-                    <Upload size={14} />
-                    <span>Browse File</span>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      name="portfolio"
-                      accept=".pdf,.doc,.docx,.html,.htm,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html"
-                      onChange={handleFile}
-                      disabled={isSubmitting}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                </div>
-              </div>
+          {/* Honeypot field hidden from real users */}
+          <input
+            type="text"
+            name="companyFax"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={form.companyFax}
+            onChange={handleChange}
+            className="hidden"
+          />
+
+          {error && (
+            <div
+              className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700 break-words"
+              role="alert"
+            >
+              {error}
             </div>
+          )}
 
-            {error && (
-              <div className="form-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            {successMessage && (
-              <div className="form-success" role="status">
-                ✓ {successMessage}
-              </div>
-            )}
-
-            {!EMAILJS_CONFIGURED && (
-              <p className="form-note">
-                Your email app will open with the application details. Attach the portfolio file before sending.
-              </p>
-            )}
-
-            <div style={{ marginTop: 12 }}>
-              <Button
-                type="submit"
-                size="lg"
-                className="btn-elevar"
-                disabled={!detailsComplete || isSubmitting}
-                style={{ width: '100%' }}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader size={16} className="animate-spin" /> Sending...
-                  </>
-                ) : detailsComplete ? (
-                  EMAILJS_CONFIGURED ? 'Send Application' : 'Open Email Draft'
-                ) : (
-                  <>
-                    <CheckCircle2 size={16} /> Complete the required fields
-                  </>
-                )}
-              </Button>
+          {successMessage && (
+            <div
+              className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-start gap-2.5"
+              role="status"
+            >
+              <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{successMessage}</span>
             </div>
+          )}
 
-            <p style={{ margin: '12px 0 0', fontSize: '0.82rem', color: 'var(--muted)', textAlign: 'center' }}>
-              {EMAILJS_CONFIGURED ? 'Applications are sent to ' : 'You can email your application to '}{' '}
-              <a
-                href={`mailto:${APPLICATION_INBOX}`}
-                style={{ color: 'var(--primary)', textDecoration: 'underline' }}
-              >
-                {APPLICATION_INBOX}
-              </a>
-              .
-            </p>
-          </form>
-        </motion.div>
+          <button
+            type="submit"
+            disabled={!detailsComplete || isSubmitting}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#0b0d12] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#1f2937] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" /> Sending Application…
+              </>
+            ) : detailsComplete ? (
+              'Send Application'
+            ) : (
+              <>
+                <CheckCircle2 size={16} aria-hidden="true" /> Complete the required fields
+              </>
+            )}
+          </button>
+
+          <p className="text-xs text-[#667085] text-center">
+            Applications are sent directly to{' '}
+            <a
+              href={`mailto:${APPLICATION_INBOX}`}
+              className="text-[#0b0d12] font-medium underline underline-offset-4 hover:text-[#0066cc]"
+            >
+              {APPLICATION_INBOX}
+            </a>
+            .
+          </p>
+        </form>
       </section>
     </main>
   );
