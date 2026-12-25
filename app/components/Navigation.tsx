@@ -13,6 +13,7 @@ import {
   UserButton,
 } from '@clerk/clerk-react';
 import { withBasePath } from '@/lib/paths';
+import { ThemeToggle } from './ThemeToggle';
 
 const CLERK_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
@@ -83,7 +84,15 @@ export function Navigation() {
             alt="Elevar"
             width={116}
             height={30}
-            className="h-7 w-auto shrink-0"
+            className="h-7 w-auto shrink-0 dark:hidden"
+            priority
+          />
+          <Image
+            src={withBasePath('/elevar-logo-dark.png')}
+            alt="Elevar"
+            width={116}
+            height={30}
+            className="h-7 w-auto shrink-0 hidden dark:block"
             priority
           />
         </Link>
@@ -141,6 +150,8 @@ export function Navigation() {
               </SignedIn>
             </div>
           ) : null}
+
+          <ThemeToggle />
 
           <Link
             href="/book-call"

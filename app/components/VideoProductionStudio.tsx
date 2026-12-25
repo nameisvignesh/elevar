@@ -173,6 +173,24 @@ export default function VideoProductionStudio() {
     ground.receiveShadow = !isSoftwareGl;
     scene.add(ground);
 
+    const applyTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const bgHex = isDark ? 0x0b111b : 0xf5f7fa;
+      (scene.background as THREE.Color).setHex(bgHex);
+      if (scene.fog) {
+        (scene.fog as THREE.Fog).color.setHex(bgHex);
+      }
+      groundMat.color.setHex(isDark ? 0x0f172a : 0xf1f5f9);
+      hemiLight.color.setHex(isDark ? 0xcbd5e1 : 0xf1f5f9);
+      hemiLight.groundColor.setHex(isDark ? 0x1e293b : 0xdbe4ee);
+      hemiLight.intensity = isDark ? 0.95 : 0.85;
+      keyLight.intensity = isDark ? 1.65 : 1.45;
+      rimLight.color.setHex(isDark ? 0x60a5fa : 0x93c5fd);
+      rimLight.intensity = isDark ? 1.15 : 0.62;
+      scene.environmentIntensity = isDark ? 0.6 : 0.4;
+    };
+    applyTheme();
+
     // Build procedural textures and 5-stage 3D studio world
     const textures = createStudioTextures(renderer.capabilities.getMaxAnisotropy());
     const world = buildStudioWorld(textures);
@@ -382,9 +400,21 @@ export default function VideoProductionStudio() {
     };
     reducedMotionQuery.addEventListener('change', handleMotionChange);
 
+    const themeObserver = new MutationObserver(() => {
+      applyTheme();
+      if (reducedMotion || !running) {
+        renderFrame(elapsed || 0.9);
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     return () => {
       disposed = true;
       stopLoop();
+      themeObserver.disconnect();
       intersectionObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener('scroll', handleScroll);

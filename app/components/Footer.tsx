@@ -18,7 +18,14 @@ export default function Footer() {
                 alt="Elevar"
                 width={108}
                 height={28}
-                className="h-[26px] w-auto"
+                className="h-[26px] w-auto dark:hidden"
+              />
+              <Image
+                src={withBasePath('/elevar-logo-dark.png')}
+                alt="Elevar"
+                width={108}
+                height={28}
+                className="h-[26px] w-auto hidden dark:block"
               />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#667085]">

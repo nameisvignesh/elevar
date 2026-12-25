@@ -54,11 +54,17 @@ export default function RootLayout({
   );
 
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href={withBasePath('/manifest.webmanifest')} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('elevar-theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}",
+          }}
+        />
       </head>
-      <body className="font-sans antialiased bg-[#fafafb] text-[#0b0d12]">
+      <body className="font-sans antialiased bg-[#fafafb] text-[#0b0d12]" suppressHydrationWarning>
         {clerkPublishableKey ? (
           <AuthProvider publishableKey={clerkPublishableKey}>{appShell}</AuthProvider>
         ) : (

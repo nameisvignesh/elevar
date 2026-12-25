@@ -3,9 +3,15 @@
 // AI Studio serves the application at the root path.
 const isStaticExport =
   process.env.STATIC_EXPORT === "true" || process.env.GITHUB_ACTIONS === "true";
+const rawBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").trim();
+const basePath =
+  rawBasePath && rawBasePath !== "/"
+    ? `/${rawBasePath.replace(/^\/+|\/+$/g, "")}`
+    : "";
 
 const nextConfig = {
   output: isStaticExport ? "export" : "standalone",
+  ...(basePath ? { basePath, assetPrefix: basePath } : {}),
   trailingSlash: true,
   poweredByHeader: false,
   images: {

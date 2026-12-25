@@ -91,6 +91,7 @@ function VideoCard({ video }: { video: VideoItem }) {
   const cardRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
 
@@ -108,7 +109,7 @@ function VideoCard({ video }: { video: VideoItem }) {
         setInView(visible);
         if (visible) setHasLoaded(true);
       },
-      { rootMargin: '160px 0px', threshold: 0.1 }
+      { rootMargin: '320px 0px', threshold: 0.05 }
     );
 
     observer.observe(card);
@@ -152,6 +153,12 @@ function VideoCard({ video }: { video: VideoItem }) {
       ref={cardRef}
       className="relative aspect-[9/16] w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] max-w-[360px] overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#111318]"
     >
+      <img
+        src={video.poster}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover dark:brightness-[0.92] dark:contrast-[1.03]"
+      />
       <video
         ref={videoRef}
         src={hasLoaded ? video.src : undefined}
@@ -159,11 +166,15 @@ function VideoCard({ video }: { video: VideoItem }) {
         muted={isMuted}
         loop
         playsInline
-        preload="metadata"
+        preload={hasLoaded ? 'auto' : 'metadata'}
         aria-label={video.accessibleName}
+        onLoadedData={() => setIsReady(true)}
+        onCanPlay={() => setIsReady(true)}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        className="w-full h-full object-cover"
+        className={`relative w-full h-full object-cover transition-opacity duration-300 ${
+          isReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
       <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
       <div className="absolute inset-x-3 bottom-3 flex items-center justify-end gap-2">

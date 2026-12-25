@@ -15,7 +15,7 @@ const HeroScene = dynamic(() => import('./components/HeroScene'), {
   loading: () => (
     <div
       aria-hidden="true"
-      className="w-full h-full min-h-[340px] lg:min-h-[480px] flex items-center justify-center"
+      className="w-full h-full min-h-[380px] sm:min-h-[440px] lg:min-h-[540px] flex items-center justify-center"
     >
       <div className="w-56 h-56 rounded-full border border-[#e5e7eb] bg-[#f2f3f5]/60" />
     </div>
@@ -204,7 +204,7 @@ export default function Home() {
       {/* HERO */}
       <section className="pt-12 pb-16 lg:pt-20 lg:pb-24">
         <div className="site-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-medium text-[#667085] mb-5">
                 Content strategy · Production · Distribution
@@ -232,7 +232,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 min-h-[340px] lg:min-h-[480px] flex items-center justify-center">
+            <div className="lg:col-span-6 min-h-[380px] sm:min-h-[440px] lg:min-h-[540px] flex items-center justify-center">
               <HeroScene />
             </div>
           </div>
@@ -359,7 +359,7 @@ export default function Home() {
                       alt={tool.alt}
                       width={28}
                       height={28}
-                      className="w-7 h-7 rounded-md object-contain shrink-0"
+                      className="w-7 h-7 rounded-md object-contain shrink-0 dark:ring-1 dark:ring-white/10"
                     />
                     <span className="text-[13px] font-medium text-[#0b0d12] leading-tight">
                       {tool.name}
@@ -383,7 +383,7 @@ export default function Home() {
                       alt={tool.alt}
                       width={28}
                       height={28}
-                      className={`w-7 h-7 rounded-md object-contain shrink-0 ${
+                      className={`w-7 h-7 rounded-md object-contain shrink-0 dark:ring-1 dark:ring-white/10 ${
                         tool.padded ? 'p-0.5' : ''
                       }`}
                     />
@@ -531,6 +531,8 @@ function WorkPreviewCard({ item }: { item: WorkVideoItem }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
 
@@ -538,12 +540,17 @@ function WorkPreviewCard({ item }: { item: WorkVideoItem }) {
     const el = cardRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setInView(true);
+      setHasLoaded(true);
       return;
     }
 
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { rootMargin: '120px 0px', threshold: 0.1 }
+      ([entry]) => {
+        const visible = Boolean(entry?.isIntersecting);
+        setInView(visible);
+        if (visible) setHasLoaded(true);
+      },
+      { rootMargin: '400px 0px', threshold: 0.05 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -588,18 +595,28 @@ function WorkPreviewCard({ item }: { item: WorkVideoItem }) {
       ref={cardRef}
       className="group relative aspect-[9/16] w-full overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#111318]"
     >
+      <img
+        src={item.poster}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover dark:brightness-[0.92] dark:contrast-[1.03]"
+      />
       <video
         ref={videoRef}
-        src={inView ? item.src : undefined}
+        src={hasLoaded ? item.src : undefined}
         poster={item.poster}
         muted={isMuted}
         loop
         playsInline
-        preload="metadata"
+        preload={hasLoaded ? 'auto' : 'metadata'}
         aria-label={`${item.label} portfolio video`}
+        onLoadedData={() => setIsReady(true)}
+        onCanPlay={() => setIsReady(true)}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        className="w-full h-full object-cover"
+        className={`relative w-full h-full object-cover transition-opacity duration-300 ${
+          isReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
 
       <Link

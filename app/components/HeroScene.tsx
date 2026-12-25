@@ -90,17 +90,24 @@ function createConcentricHubTexture(maxAnisotropy: number): THREE.CanvasTexture 
   return tex;
 }
 
-function createSoftHaloTexture(): THREE.CanvasTexture {
+function createSoftHaloTexture(isDark = false): THREE.CanvasTexture {
   const size = 256;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
   const grad = ctx.createRadialGradient(size / 2, size / 2, 12, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(186, 224, 255, 0.42)');
-  grad.addColorStop(0.45, 'rgba(147, 197, 253, 0.16)');
-  grad.addColorStop(0.78, 'rgba(219, 234, 254, 0.05)');
-  grad.addColorStop(1, 'rgba(219, 234, 254, 0)');
+  if (isDark) {
+    grad.addColorStop(0, 'rgba(37, 99, 235, 0.34)');
+    grad.addColorStop(0.45, 'rgba(29, 78, 216, 0.14)');
+    grad.addColorStop(0.78, 'rgba(15, 23, 42, 0.04)');
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  } else {
+    grad.addColorStop(0, 'rgba(186, 224, 255, 0.42)');
+    grad.addColorStop(0.45, 'rgba(147, 197, 253, 0.16)');
+    grad.addColorStop(0.78, 'rgba(219, 234, 254, 0.05)');
+    grad.addColorStop(1, 'rgba(219, 234, 254, 0)');
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
@@ -156,12 +163,19 @@ export default function HeroScene() {
 
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 60);
 
     const applyCameraDistance = () => {
       const aspect = Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1);
-      const z = aspect < 0.8 ? 8.6 : aspect < 1.1 ? 7.7 : 6.95;
-      camera.position.set(0, 0.22, z);
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const halfHeightFactor = Math.tan(vFovRad / 2);
+      const halfWidthFactor = halfHeightFactor * aspect;
+      // Full bounds for scaled gyroscope (orbit 2.30 * 1.06 = 2.44) plus float/tilt breathing room
+      const boundingRadius = 2.66;
+      const distV = boundingRadius / halfHeightFactor;
+      const distH = boundingRadius / halfWidthFactor;
+      const z = Math.max(distV, distH);
+      camera.position.set(0, 0, z);
       camera.lookAt(0, 0, 0);
     };
     applyCameraDistance();
@@ -234,20 +248,22 @@ export default function HeroScene() {
       maxAniso
     );
     const hubTex = createConcentricHubTexture(maxAniso);
-    const haloTex = createSoftHaloTexture();
-    textures.push(darkBrushTex, silverBrushTex, hubTex, haloTex);
+    const haloTexLight = createSoftHaloTexture(false);
+    const haloTexDark = createSoftHaloTexture(true);
+    textures.push(darkBrushTex, silverBrushTex, hubTex, haloTexLight, haloTexDark);
 
-    // Subtle atmospheric backdrop disc framing the silhouette on #fafafb
+    // Subtle atmospheric backdrop disc framing the silhouette in light & dark mode
+    const haloMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        map: haloTexLight,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.72,
+      })
+    );
     const haloPlane = new THREE.Mesh(
       trackGeo(new THREE.PlaneGeometry(5.8, 5.8)),
-      trackMat(
-        new THREE.MeshBasicMaterial({
-          map: haloTex,
-          transparent: true,
-          depthWrite: false,
-          opacity: 0.72,
-        })
-      )
+      haloMat
     );
     haloPlane.position.set(0, 0, -2.5);
     scene.add(haloPlane);
@@ -315,6 +331,7 @@ export default function HeroScene() {
                   └─ rotorGroup (spins smoothly around X axis)
     ========================================================= */
     const heroRoot = new THREE.Group();
+    heroRoot.scale.setScalar(1.06);
     heroRoot.rotation.set(0.28, -0.44, 0.16);
     scene.add(heroRoot);
 
@@ -584,19 +601,37 @@ export default function HeroScene() {
     const orbitSegs = 96;
     for (let i = 0; i <= orbitSegs; i++) {
       const a = (i / orbitSegs) * Math.PI * 2;
-      orbitPts.push(new THREE.Vector3(Math.cos(a) * 2.42, Math.sin(a) * 2.42, 0));
+      orbitPts.push(new THREE.Vector3(Math.cos(a) * 2.30, Math.sin(a) * 2.30, 0));
     }
+    const orbitMat = trackMat(
+      new THREE.LineBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.22,
+      })
+    );
     const orbitLine = new THREE.LineLoop(
       trackGeo(new THREE.BufferGeometry().setFromPoints(orbitPts)),
-      trackMat(
-        new THREE.LineBasicMaterial({
-          color: 0x0066cc,
-          transparent: true,
-          opacity: 0.22,
-        })
-      )
+      orbitMat
     );
     heroRoot.add(orbitLine);
+
+    const applyTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      haloMat.map = isDark ? haloTexDark : haloTexLight;
+      haloMat.opacity = isDark ? 0.92 : 0.72;
+      haloMat.needsUpdate = true;
+      orbitMat.color.setHex(isDark ? 0x60a5fa : 0x0066cc);
+      orbitMat.opacity = isDark ? 0.34 : 0.22;
+      scene.environmentIntensity = isDark ? 0.68 : 0.44;
+      hemiLight.groundColor.setHex(isDark ? 0x1e293b : 0xcbd5e1);
+      hemiLight.intensity = isDark ? 1.05 : 0.85;
+      keyLight.intensity = isDark ? 1.75 : 1.55;
+      fillLight.intensity = isDark ? 0.95 : 0.65;
+      rimLight.color.setHex(isDark ? 0x93c5fd : 0x60a5fa);
+      rimLight.intensity = isDark ? 1.35 : 0.85;
+    };
+    applyTheme();
 
     // Subtle pointer parallax
     let pointerX = 0;
@@ -644,7 +679,7 @@ export default function HeroScene() {
       smoothY = THREE.MathUtils.damp(smoothY, pointerY, 2.5, dt);
 
       // Gentle levitation + smooth pointer parallax on whole instrument
-      heroRoot.position.y = Math.sin(t * 0.55) * 0.08;
+      heroRoot.position.y = Math.sin(t * 0.55) * 0.06;
       heroRoot.rotation.x = 0.28 + smoothY * 0.14 + Math.sin(t * 0.3) * 0.04;
       heroRoot.rotation.y = -0.44 + smoothX * 0.18 + Math.cos(t * 0.24) * 0.05;
       heroRoot.rotation.z = 0.16 - smoothX * 0.05;
@@ -748,9 +783,19 @@ export default function HeroScene() {
     };
     reducedMotionQuery.addEventListener('change', handleMotionChange);
 
+    const themeObserver = new MutationObserver(() => {
+      applyTheme();
+      if (reducedMotion || !running) renderer.render(scene, camera);
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     return () => {
       disposed = true;
       stopLoop();
+      themeObserver.disconnect();
       intersectionObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
@@ -773,7 +818,7 @@ export default function HeroScene() {
       ref={mountRef}
       role="img"
       aria-label="Slowly spinning precision 3D gyroscope with nested gimbal rings"
-      className="w-full h-full min-h-[340px] lg:min-h-[480px] relative select-none"
+      className="w-full h-full min-h-[380px] sm:min-h-[440px] lg:min-h-[540px] relative select-none"
     />
   );
 }
